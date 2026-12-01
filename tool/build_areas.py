@@ -25,7 +25,7 @@ AREA_URLS = [
     'https://tiles.openskimap.org/geojson/ski_areas.geojson',
     'https://tiles.skimap.org/geojson/ski_areas.geojson',
 ]
-CAM_URLS = ['https://www.foto-webcam.eu/webcam/include/list.php']
+CAM_URLS = ['https://www.foto-webcam.eu/webcam/include/metadata.php']
 COUNTRIES = {'AT', 'DE'}
 # grober Rahmen DE + AT (für Einträge ohne Länderangabe)
 BBOX = (45.8, 5.8, 55.1, 17.2)  # s, w, n, e
@@ -133,13 +133,11 @@ def run_stats(props):
 
 
 def country_of(props):
-    loc = props.get('location') or {}
+    loc = props.get('location')
+    if not isinstance(loc, dict) or not loc:
+        places = props.get('places') or props.get('locations') or []
+        loc = places[0] if places and isinstance(places, list) and isinstance(places[0], dict) else {}
     c = loc.get('iso3166_1Alpha2')
-    if not c:
-        locs = props.get('locations') or []
-        if locs and isinstance(locs, list):
-            c = (locs[0] or {}).get('iso3166_1Alpha2')
-    region = None
     loc_en = get(loc, 'localized', 'en') or {}
     region = loc_en.get('region') or loc.get('iso3166_2')
     locality = loc_en.get('locality')
@@ -250,7 +248,7 @@ def apply_curated(areas, report):
     best = {}  # area index -> (dist, entry)
     for e in cur['entries']:
         keys = e.get('keys') or []
-        r = e.get('r', 10)
+        r = max(e.get('r', 10), 6)
         cands = []
         for i, a in enumerate(areas):
             d = hav(e['lat'], e['lon'], a['lat'], a['lon'])
@@ -264,12 +262,12 @@ def apply_curated(areas, report):
                     if nn.strip() == norm(k[1:]).strip():
                         matched.append((d, i))
                         break
-                elif norm(k) in nn:
+                elif norm(k).strip() in nn:
                     matched.append((d, i))
                     break
         how = 'Name'
         if not matched:
-            near = [(d, i) for d, i in cands if d <= min(3, r) and areas[i]['km'] >= 5]
+            near = [(d, i) for d, i in cands if d <= 1.5 and areas[i]['km'] >= 5]
             if near:
                 near.sort(key=lambda x: -areas[x[1]]['km'])
                 matched = [near[0]]
