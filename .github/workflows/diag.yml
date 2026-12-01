@@ -1,0 +1,32 @@
+name: Diagnose
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Webcam-Quellen testen
+        run: |
+          UA="Mozilla/5.0 Ski-Planer"
+          for u in \
+            "https://www.foto-webcam.eu/webcam/include/list.php" \
+            "https://www.foto-webcam.eu/webcam/include/list.php?wc=zugspitze" \
+            "https://www.foto-webcam.eu/webcam/include/metadata.php" \
+            "https://www.foto-webcam.eu/webcam/include/cams.php" \
+            "https://www.foto-webcam.eu/" ; do
+            echo "===== $u"
+            curl -sSL -A "$UA" -m 30 "$u" | head -c 1500; echo
+          done
+          echo "===== Homepage: Muster"
+          curl -sSL -A "$UA" -m 30 "https://www.foto-webcam.eu/" | grep -o -i -E '(lat[a-z]*"?[:=] ?"?[0-9.]+|webcam/[a-z0-9_-]+/|\.json[^"]*|\.php[^"]*)' | sort | uniq -c | sort -rn | head -60
+          echo "===== Zugspitze Seite"
+          curl -sSL -A "$UA" -m 30 "https://www.foto-webcam.eu/webcam/zugspitze/" | grep -i -E 'lat|lon|json|php' | head -40
+          echo "===== Bild"
+          curl -sS -A "$UA" -m 30 -o /dev/null -w "%{http_code} %{content_type} %{size_download}\n" "https://www.foto-webcam.eu/webcam/zugspitze/current/400.jpg"
+          curl -sS -A "$UA" -m 30 -o /dev/null -w "%{http_code} %{content_type} %{size_download}\n" "https://www.foto-webcam.eu/webcam/zugspitze/current/1200.jpg"
+          echo "===== Pisten-Overlay"
+          curl -sS -A "$UA" -m 30 -o /dev/null -w "%{http_code} %{content_type} %{size_download}\n" "https://tile.waymarkedtrails.org/slopes/12/2177/1435.png"
+          echo "===== Open-Meteo"
+          curl -sS -m 30 "https://api.open-meteo.com/v1/forecast?latitude=47.0,47.0&longitude=11.1,11.1&elevation=2900,1700&daily=snowfall_sum,sunshine_duration&current=snow_depth,temperature_2m&past_days=3&forecast_days=10&timezone=Europe%2FBerlin" | head -c 1500; echo
