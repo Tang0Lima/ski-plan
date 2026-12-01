@@ -284,6 +284,7 @@ Future<void> showFilterSheet(BuildContext context) async {
         ..minTop = f.minTop
         ..onlyGlacier = f.onlyGlacier
         ..maxPrice = f.maxPrice
+        ..minScore = f.minScore
         ..onlyOpen = f.onlyOpen
         ..showAT = f.showAT
         ..showDE = f.showDE
@@ -375,6 +376,7 @@ class _FilterBodyState extends State<_FilterBody> {
                 ..minTop = d.minTop
                 ..onlyGlacier = d.onlyGlacier
                 ..maxPrice = d.maxPrice
+                ..minScore = d.minScore
                 ..onlyOpen = d.onlyOpen
                 ..showAT = d.showAT
                 ..showDE = d.showDE
@@ -400,6 +402,26 @@ class _FilterBodyState extends State<_FilterBody> {
                 onSelected: (_) => setState(() => f.sort = m),
               ),
           ]),
+        ),
+
+        // ---------------------------------------------------- Bewertung
+        Section(
+          title: 'Bewertung',
+          child: CardBox(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              _slider(
+                title: 'Mind. Wertung',
+                value: f.minScore == 0 ? 'egal' : '${f.minScore}',
+                v: f.minScore.toDouble(),
+                min: 0,
+                max: 90,
+                divisions: 18,
+                onChanged: (x) => setState(() => f.minScore = x.round()),
+              ),
+              Text('Bezieht sich auf den gewählten Zeitraum. Gebiete ohne Wetterdaten werden dann ausgeblendet.',
+                  style: TextStyle(fontSize: 12, color: Hig.secondary(context))),
+            ]),
+          ),
         ),
 
         // ---------------------------------------------------- Anfahrt

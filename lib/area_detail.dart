@@ -230,13 +230,8 @@ class _AreaDetailState extends State<AreaDetail> {
       Section(
         title: 'Offene Pisten & Lifte',
         child: CardBox(
+          padding: const EdgeInsets.all(10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(
-              'Live-Daten (offene Pistenkilometer, Lifte in Betrieb, gemessene Schneehöhe) gibt es nicht als freie '
-              'Datenquelle. Der Status oben ist eine Schätzung aus Saison und Schneemodell.',
-              style: TextStyle(fontSize: 13.5, color: Hig.secondary(context), height: 1.35),
-            ),
-            const SizedBox(height: 10),
             Row(children: [
               Expanded(
                 child: FilledButton.tonalIcon(

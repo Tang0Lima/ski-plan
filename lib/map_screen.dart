@@ -275,10 +275,10 @@ class _MapScreenState extends State<MapScreen> {
     final a = r.area;
     final t = _tier(_zoom);
     final label = selected ||
-        t >= 4 ||
-        (t >= 3 && a.km >= 15) ||
-        (t >= 2 && (a.km >= 70 || (best && idx < 10))) ||
-        (t >= 1 && best && idx < 5);
+        app.showNames && t >= 4 ||
+        app.showNames && t >= 3 && a.km >= 15 ||
+        app.showNames && t >= 2 && (a.km >= 70 || (best && idx < 10)) ||
+        app.showNames && t >= 1 && best && idx < 5;
     return Marker(
       point: a.pos,
       width: 160,
@@ -634,6 +634,24 @@ class _MapScreenState extends State<MapScreen> {
                   thumbColor: const WidgetStatePropertyAll(Colors.white),
                   trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
                   onChanged: app.setPistes,
+                ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Row(children: [
+                const Icon(Icons.label_rounded, color: Hig.blue),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('Namen der Skigebiete', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
+                ),
+                Switch(
+                  value: app.showNames,
+                  activeTrackColor: Hig.green,
+                  thumbColor: const WidgetStatePropertyAll(Colors.white),
+                  trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+                  onChanged: app.setNames,
                 ),
               ]),
             ),

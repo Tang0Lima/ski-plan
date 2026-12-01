@@ -61,6 +61,7 @@ class Filters {
   int minTop; // Gipfelhöhe in m
   bool onlyGlacier;
   int maxPrice; // 0 = egal
+  int minScore; // 0 = egal
   bool onlyOpen;
   bool showAT;
   bool showDE;
@@ -74,6 +75,7 @@ class Filters {
     this.minTop = 0,
     this.onlyGlacier = false,
     this.maxPrice = 0,
+    this.minScore = 0,
     this.onlyOpen = false,
     this.showAT = true,
     this.showDE = true,
@@ -89,6 +91,7 @@ class Filters {
     if (minTop > 0) n++;
     if (onlyGlacier) n++;
     if (maxPrice > 0) n++;
+    if (minScore > 0) n++;
     if (onlyOpen) n++;
     if (!showAT || !showDE) n++;
     if (onlyFav) n++;
@@ -101,6 +104,7 @@ class Filters {
         'minTop': minTop,
         'onlyGlacier': onlyGlacier,
         'maxPrice': maxPrice,
+        'minScore': minScore,
         'onlyOpen': onlyOpen,
         'showAT': showAT,
         'showDE': showDE,
@@ -115,6 +119,7 @@ class Filters {
         minTop: (j['minTop'] as num?)?.toInt() ?? 0,
         onlyGlacier: j['onlyGlacier'] == true,
         maxPrice: (j['maxPrice'] as num?)?.toInt() ?? 0,
+        minScore: (j['minScore'] as num?)?.toInt() ?? 0,
         onlyOpen: j['onlyOpen'] == true,
         showAT: j['showAT'] != false,
         showDE: j['showDE'] != false,
@@ -145,6 +150,7 @@ class AppState extends ChangeNotifier {
 
   bool showPistes = true;
   bool topoMap = false;
+  bool showNames = true;
   double listExtent = 0.34;
   double detailExtent = 0.55;
   Set<String> favs = {};
@@ -173,6 +179,7 @@ class AppState extends ChangeNotifier {
     if (dateMode == DateMode.custom) dateMode = DateMode.weekend; // eigener Zeitraum veraltet schnell
     showPistes = _prefs.getBool('showPistes') ?? true;
     topoMap = _prefs.getBool('topoMap') ?? false;
+    showNames = _prefs.getBool('showNames') ?? true;
     listExtent = _prefs.getDouble('listExtent') ?? 0.34;
     detailExtent = _prefs.getDouble('detailExtent') ?? 0.55;
     favs = (_prefs.getStringList('favs') ?? const []).toSet();
@@ -214,6 +221,7 @@ class AppState extends ChangeNotifier {
     _prefs.setInt('dateMode', dateMode.index);
     _prefs.setBool('showPistes', showPistes);
     _prefs.setBool('topoMap', topoMap);
+    _prefs.setBool('showNames', showNames);
     _prefs.setStringList('favs', favs.toList());
     _prefs.setBool('originIsGps', originIsGps);
     if (origin != null) {
@@ -250,6 +258,12 @@ class AppState extends ChangeNotifier {
 
   void setTopo(bool v) {
     topoMap = v;
+    _savePrefs();
+    notifyListeners();
+  }
+
+  void setNames(bool v) {
+    showNames = v;
     _savePrefs();
     notifyListeners();
   }
@@ -425,6 +439,7 @@ class AppState extends ChangeNotifier {
       if (!_passesStatic(a)) continue;
       final r = rankOf(a, days);
       if (filters.onlyOpen && r.open.state != OpenState.likely) continue;
+      if (filters.minScore > 0 && (r.score == null || r.score!.total < filters.minScore)) continue;
       out.add(r);
     }
     int byDist(Ranked a, Ranked b) =>
