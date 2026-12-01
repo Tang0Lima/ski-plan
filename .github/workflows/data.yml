@@ -1,0 +1,34 @@
+name: Skigebiet-Daten erneuern
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 1 * *'   # monatlich
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Daten bauen
+        run: python3 tool/build_areas.py
+
+      - name: Commit und neuen Build starten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add assets/areas.json.gz tool/match_report.txt
+          if git diff --cached --quiet; then
+            echo "Keine Änderungen"
+          else
+            git commit -m "Skigebiet-Daten aktualisiert"
+            git push
+            gh workflow run build.yml --ref main
+          fi

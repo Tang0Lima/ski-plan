@@ -1,0 +1,77 @@
+name: APK bauen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'tool/match_report.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skigebiet-Daten (falls noch nicht vorhanden)
+        run: |
+          if [ ! -f assets/areas.json.gz ]; then
+            python3 tool/build_areas.py
+          fi
+          ls -la assets
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Gradle-Wrapper ergänzen
+        run: |
+          if [ ! -f android/gradlew ]; then
+            flutter create --platforms=android --org de.tang0lima --project-name ski_planer /tmp/skel
+            cp /tmp/skel/android/gradlew /tmp/skel/android/gradlew.bat android/
+            mkdir -p android/gradle/wrapper
+            cp /tmp/skel/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
+            chmod +x android/gradlew
+          fi
+
+      - name: Signatur einrichten
+        run: |
+          cat > android/key.properties <<KEY
+          storePassword=ljODU0vihPk7YZJUFuq9rtEV
+          keyPassword=ljODU0vihPk7YZJUFuq9rtEV
+          keyAlias=skiplaner
+          storeFile=../../keystore/ski-planer.jks
+          KEY
+
+      - run: flutter pub get
+
+      - name: Analyse
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Tests
+        run: flutter test
+
+      - name: APK bauen
+        run: flutter build apk --release --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
+
+      - name: APK umbenennen
+        run: mv build/app/outputs/flutter-apk/app-release.apk ski-planer-v$VERSION.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Ski-Planer v${{ env.VERSION }}
+          files: ski-planer-v${{ env.VERSION }}.apk
