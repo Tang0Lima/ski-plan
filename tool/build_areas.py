@@ -284,6 +284,18 @@ def apply_curated(areas, report):
                 near.sort(key=lambda x: -areas[x[1]]['km'])
                 matched = [near[0]]
                 how = 'NÄCHSTES'
+        if not matched and e.get('manual'):
+            m = dict(e['manual'])
+            lat, lon = m['lat'], m['lon']
+            areas.append({
+                'id': 'manual:' + e['name'], 'n': m['n'], 'c': m.get('c', 'AT'), 'r': m.get('r', ''), 'loc': '',
+                'lat': lat, 'lon': lon, 'bb': [lat - 0.03, lon - 0.04, lat + 0.03, lon + 0.04],
+                'km': m['km'], 'ke': 0, 'ki': 0, 'ka': 0, 'kf': 0, 'li': m.get('li', 0), 'lg': 0,
+                'mn': m.get('mn'), 'mx': m.get('mx'), 'web': m.get('web', ''), 'wd': '', 'osm': '',
+                '_foreign': False,
+            })
+            matched = [(0.0, len(areas) - 1)]
+            how = 'MANUELL'
         if not matched:
             near = sorted((hav(e['lat'], e['lon'], la, lo), n, why, k) for n, la, lo, why, k in RAW)[:4]
             hint = '; '.join(f'{n} {d:.1f} km [{why} {k if k is not None else ""}]' for d, n, why, k in near if d < 20)
