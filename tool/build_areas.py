@@ -30,6 +30,7 @@ COUNTRIES = {'AT', 'DE'}
 # grober Rahmen DE + AT (für Einträge ohne Länderangabe)
 BBOX = (45.8, 5.8, 55.1, 17.2)  # s, w, n, e
 MIN_KM = 1.0
+RAW = []  # (name, lat, lon, grund) für die Fehlersuche
 UA = 'Ski-Planer-Datenbau/1.0 (github.com/Tang0Lima)'
 
 
@@ -185,19 +186,23 @@ def load_areas(path):
         status = p.get('status')
         if status and status not in ('operating',):
             skipped['status'] += 1
+            RAW.append((p.get('name') or '?', lat, lon, 'status', round(dh_km, 1) if 'status' in ('km', 'name') else None))
             continue
         acts = p.get('activities') or []
         km, lifts, gond, mn, mx = run_stats(p)
         dh_km = km['e'] + km['i'] + km['a'] + km['o']
         if acts and 'downhill' not in acts and dh_km <= 0:
             skipped['aktivitaet'] += 1
+            RAW.append((p.get('name') or '?', lat, lon, 'aktivitaet', round(dh_km, 1) if 'aktivitaet' in ('km', 'name') else None))
             continue
         if dh_km < MIN_KM:
             skipped['km'] += 1
+            RAW.append((p.get('name') or '?', lat, lon, 'km', round(dh_km, 1) if 'km' in ('km', 'name') else None))
             continue
         name = (p.get('name') or '').strip()
         if not name:
             skipped['name'] += 1
+            RAW.append((p.get('name') or '?', lat, lon, 'name', round(dh_km, 1) if 'name' in ('km', 'name') else None))
             continue
         websites = p.get('websites') or []
         if isinstance(websites, str):
@@ -280,7 +285,9 @@ def apply_curated(areas, report):
                 matched = [near[0]]
                 how = 'NÄCHSTES'
         if not matched:
-            report.append(f'FEHLT     {e["name"]}')
+            near = sorted((hav(e['lat'], e['lon'], la, lo), n, why, k) for n, la, lo, why, k in RAW)[:4]
+            hint = '; '.join(f'{n} {d:.1f} km [{why} {k if k is not None else ""}]' for d, n, why, k in near if d < 20)
+            report.append(f'FEHLT     {e["name"]}' + (f'   (in der Nähe verworfen: {hint})' if hint else ''))
             continue
         for d, i in matched:
             old = best.get(i)
