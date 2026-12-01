@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
-      - 'tool/match_report.txt'
+      - 'tool/**'
+      - '.github/workflows/diag.yml'
+      - '.github/workflows/data.yml'
   workflow_dispatch:
 
 permissions:

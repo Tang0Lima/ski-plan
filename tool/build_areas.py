@@ -170,15 +170,18 @@ def load_areas(path):
         lat = sum(lats) / len(lats)
         lon = sum(lons) / len(lons)
         c, region, locality = country_of(p)
+        s, w, n, e = BBOX
+        in_box = s <= lat <= n and w <= lon <= e
+        foreign = False
         if c:
             if c not in COUNTRIES:
-                skipped['land'] += 1
-                continue
-        else:
-            s, w, n, e = BBOX
-            if not (s <= lat <= n and w <= lon <= e):
-                skipped['land'] += 1
-                continue
+                if not in_box:
+                    skipped['land'] += 1
+                    continue
+                foreign = True  # Grenzgebiet: nur behalten, wenn kuratiert (z. B. Nassfeld)
+        elif not in_box:
+            skipped['land'] += 1
+            continue
         status = p.get('status')
         if status and status not in ('operating',):
             skipped['status'] += 1
@@ -226,6 +229,7 @@ def load_areas(path):
             'web': websites[0] if websites else '',
             'wd': p.get('wikidataID') or p.get('wikidata_id') or '',
             'osm': osm or '',
+            '_foreign': foreign,
         })
     log('übersprungen:', skipped)
     # Doppelte (gleicher Name, < 3 km) zusammenfassen
@@ -239,7 +243,8 @@ def load_areas(path):
                 break
         if not dup:
             keep.append(a)
-    log(f'{len(keep)} Skigebiete in DE/AT (≥ {MIN_KM} km Piste)')
+    log(f'{sum(1 for a in keep if not a["_foreign"])} Skigebiete in DE/AT (≥ {MIN_KM} km Piste), '
+        f'{sum(1 for a in keep if a["_foreign"])} Grenzgebiete')
     return keep
 
 
@@ -251,6 +256,8 @@ def apply_curated(areas, report):
         r = max(e.get('r', 10), 6)
         cands = []
         for i, a in enumerate(areas):
+            if a['_foreign'] and not e.get('foreign'):
+                continue
             d = hav(e['lat'], e['lon'], a['lat'], a['lon'])
             if d <= r:
                 cands.append((d, i))
@@ -289,6 +296,9 @@ def apply_curated(areas, report):
         if e.get('glacier'):
             a['gl'] = True
         a['pv'] = e['name']
+        if a['_foreign']:
+            a['_foreign'] = False
+            a['c'] = e.get('country', 'AT')
 
 
 def load_cams(path):
@@ -364,7 +374,7 @@ def main():
         if last:
             raise SystemExit('Skigebiete konnten nicht geladen werden')
     areas = load_areas(area_path)
-    if len(areas) < 50:
+    if sum(1 for a in areas if not a['_foreign']) < 50:
         raise SystemExit(f'Zu wenige Skigebiete ({len(areas)}) – Datenformat prüfen')
 
     report = []
@@ -386,6 +396,7 @@ def main():
         except Exception as ex:  # noqa
             log('  Webcams übersprungen:', ex)
 
+    areas = [a for a in areas if not a.pop('_foreign')]
     areas.sort(key=lambda a: a['n'].lower())
     payload = {
         'v': 1,
